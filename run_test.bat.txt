@@ -1,0 +1,55 @@
+@echo off
+echo ==========================================
+echo   Stroke Detection App
+echo   One-click Setup and Run
+echo ==========================================
+
+REM ---- Config ----
+set CONDA_DIR=%USERPROFILE%\Miniconda3
+set INSTALLER=%TEMP%\miniconda.exe
+set MINICONDA_URL=https://repo.anaconda.com/miniconda/Miniconda3-latest-Windows-x86_64.exe
+set ENV_NAME=stroke_app
+
+REM ---- Check Miniconda ----
+if exist "%CONDA_DIR%\Scripts\conda.exe" (
+    echo Miniconda already installed.
+) else (
+    echo Miniconda not found. Downloading...
+
+    curl -L -o "%INSTALLER%" "%MINICONDA_URL%"
+    if not exist "%INSTALLER%" (
+        echo ERROR: Miniconda download failed.
+        pause
+        exit /b 1
+    )
+
+    echo Installing Miniconda...
+    "%INSTALLER%" /InstallationType=JustMe /RegisterPython=0 /S /D=%CONDA_DIR%
+)
+
+REM ---- Activate Conda (Anaconda Prompt behavior) ----
+call "%CONDA_DIR%\Scripts\activate.bat"
+
+REM ---- Accept Conda Terms ----
+"%CONDA_DIR%\Scripts\conda.exe" tos accept --override-channels --channel https://repo.anaconda.com/pkgs/main
+"%CONDA_DIR%\Scripts\conda.exe" tos accept --override-channels --channel https://repo.anaconda.com/pkgs/r
+"%CONDA_DIR%\Scripts\conda.exe" tos accept --override-channels --channel https://repo.anaconda.com/pkgs/msys2
+
+REM ---- Create Env if missing ----
+conda env list | findstr %ENV_NAME% >nul
+if errorlevel 1 (
+    echo Creating environment...
+    conda create -y -n %ENV_NAME% python=3.10
+)
+
+REM ---- Activate Env ----
+call conda activate %ENV_NAME%
+
+REM ---- Install Dependencies ----
+pip install --upgrade pip
+pip install -r requirements.txt
+
+REM ---- Run App ----
+python app.py
+
+pause
